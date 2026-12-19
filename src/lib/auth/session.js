@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 
 const COOKIE_NAME = "megamax_session";
+const VALID_ACTIONS = ["view", "create", "edit", "delete"];
 
 export function generateSessionToken() {
   return crypto.randomBytes(32).toString("hex");
@@ -59,7 +60,6 @@ export async function createSession(userId, token) {
   try {
     await connection.beginTransaction();
 
-    // Lock the user row to prevent concurrent session creation.
     await connection.execute(
       "SELECT id FROM users WHERE id = ? FOR UPDATE",
       [userId]
@@ -110,7 +110,6 @@ export async function createSession(userId, token) {
     );
 
     await connection.commit();
-
     return sessionId;
   } catch (error) {
     await connection.rollback();
@@ -180,6 +179,11 @@ export async function requirePermission(pageKey, action = "view") {
     return { authorized: false, status: 401, user: null };
   }
 
+  if (!VALID_ACTIONS.includes(action)) {
+    return { authorized: false, status: 400, user };
+  }
+
+  // Owner has full system access.
   if (user.role_code === "OWNER") {
     return { authorized: true, status: 200, user };
   }
@@ -187,28 +191,54 @@ export async function requirePermission(pageKey, action = "view") {
   const db = getDb();
 
   const [rows] = await db.execute(
-    `SELECT COALESCE(
-       up.effect,
-       CASE WHEN rp.permission_id IS NULL
-         THEN 'deny' ELSE 'allow' END
-     ) AS permission_effect
+    `SELECT
+       CASE
+         WHEN up.effect IS NOT NULL THEN up.effect
+
+         WHEN EXISTS (
+           SELECT 1
+           FROM user_groups ug
+           INNER JOIN permission_groups pg
+             ON pg.id = ug.group_id
+            AND pg.is_active = 1
+           INNER JOIN group_permissions gp
+             ON gp.group_id = ug.group_id
+           WHERE ug.user_id = ?
+             AND gp.permission_id = pm.id
+         ) THEN 'allow'
+
+         WHEN EXISTS (
+           SELECT 1
+           FROM role_permissions rp
+           WHERE rp.role_id = ?
+             AND rp.permission_id = pm.id
+         ) THEN 'allow'
+
+         ELSE 'deny'
+       END AS permission_effect
+
      FROM pages pg
-     JOIN permissions pm
-       ON pm.page_id = pg.id AND pm.action = ?
-     LEFT JOIN role_permissions rp
-       ON rp.permission_id = pm.id
-       AND rp.role_id = (
-         SELECT role_id FROM users WHERE id = ?
-       )
+     INNER JOIN permissions pm
+       ON pm.page_id = pg.id
+      AND pm.action = ?
+
      LEFT JOIN user_permissions up
-       ON up.permission_id = pm.id AND up.user_id = ?
-     WHERE pg.page_key = ? AND pg.is_active = 1
+       ON up.permission_id = pm.id
+      AND up.user_id = ?
+
+     WHERE pg.page_key = ?
+       AND pg.is_active = 1
      LIMIT 1`,
-    [action, user.id, user.id, pageKey]
+    [
+      user.id,
+      user.id,
+      action,
+      user.id,
+      pageKey,
+    ]
   );
 
-  const allowed =
-    rows[0]?.permission_effect === "allow";
+  const allowed = rows[0]?.permission_effect === "allow";
 
   return {
     authorized: allowed,
@@ -216,3 +246,4 @@ export async function requirePermission(pageKey, action = "view") {
     user,
   };
 }
+
