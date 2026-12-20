@@ -1,12 +1,12 @@
-# MEGAMAX V2
+# MEGAMAX
 
 **Enterprise Management System**
 
-MEGAMAX  is a web-based enterprise management system designed to manage users, roles, permissions, user groups, authentication sessions, security settings, and audit logs through a centralized dashboard.
+MEGAMAX is a web-based enterprise management system designed to manage users, roles, permissions, user groups, authentication sessions, security settings, and audit logs through a centralized dashboard.
 
 ## 1. Project Overview
 
-MEGAMAX  provides a centralized administration platform with role-based access control (RBAC), individual user permissions, session management, and security monitoring.
+MEGAMAX provides a centralized administration platform with role-based access control (RBAC), individual user permissions, session management, and security monitoring.
 
 ### Main Features
 
@@ -25,20 +25,20 @@ MEGAMAX  provides a centralized administration platform with role-based access c
 
 ## 2. Technology Stack
 
-| Component | Technology |
-|---|---|
-| Frontend | React 19 |
-| Full-stack Framework | Next.js 16 |
-| Programming Language | JavaScript |
-| Backend | Next.js App Router API |
-| Database | MariaDB 10.4 |
-| Database Driver | mysql2 |
-| Authentication | Custom session-based authentication |
-| Password Hashing | Argon2 |
-| Session Token Hashing | SHA-256 |
-| Styling | CSS |
-| Version Control | Git and GitHub |
-| Deployment Target | Vercel |
+| Component             | Technology                          |
+| --------------------- | ----------------------------------- |
+| Frontend              | React 19                            |
+| Full-stack Framework  | Next.js 16                          |
+| Programming Language  | JavaScript                          |
+| Backend               | Next.js App Router API              |
+| Database              | MariaDB 10.4                        |
+| Database Driver       | mysql2                              |
+| Authentication        | Custom session-based authentication |
+| Password Hashing      | Argon2                              |
+| Session Token Hashing | SHA-256                             |
+| Styling               | CSS                                 |
+| Version Control       | Git and GitHub                      |
+| Deployment Target     | Vercel                              |
 
 ## 3. System Architecture
 
@@ -131,21 +131,21 @@ The backend exposes API endpoints through Next.js App Router.
 
 Main API modules:
 
-| API Endpoint | Purpose |
-|---|---|
-| `/api/auth/login` | User authentication |
-| `/api/auth/logout` | User logout |
-| `/api/auth/me` | Retrieve authenticated user |
-| `/api/auth/setup` | Initial account setup |
-| `/api/auth/change-password` | Change password |
-| `/api/admin/users` | User management |
-| `/api/admin/roles` | Role management |
-| `/api/admin/permissions` | Permission management |
-| `/api/admin/groups` | Permission group management |
-| `/api/admin/sessions` | Session management |
-| `/api/admin/security` | Security settings |
-| `/api/admin/audit-logs` | Audit log retrieval |
-| `/api/health` | Application health check |
+| API Endpoint                | Purpose                     |
+| --------------------------- | --------------------------- |
+| `/api/auth/login`           | User authentication         |
+| `/api/auth/logout`          | User logout                 |
+| `/api/auth/me`              | Retrieve authenticated user |
+| `/api/auth/setup`           | Initial account setup       |
+| `/api/auth/change-password` | Change password             |
+| `/api/admin/users`          | User management             |
+| `/api/admin/roles`          | Role management             |
+| `/api/admin/permissions`    | Permission management       |
+| `/api/admin/groups`         | Permission group management |
+| `/api/admin/sessions`       | Session management          |
+| `/api/admin/security`       | Security settings           |
+| `/api/admin/audit-logs`     | Audit log retrieval         |
+| `/api/health`               | Application health check    |
 
 API requests are processed by backend route handlers. Protected endpoints validate the current session and required permissions before performing database operations.
 
@@ -170,12 +170,12 @@ Security implementation includes:
 
 The system supports four main roles:
 
-| Role | Description |
-|---|---|
-| Owner | Full system control |
-| Administrator | Administrative management |
-| Manager | Assigned management permissions |
-| Staff | Limited access according to assigned permissions |
+| Role          | Description                                      |
+| ------------- | ------------------------------------------------ |
+| Owner         | Full system control                              |
+| Administrator | Administrative management                        |
+| Manager       | Assigned management permissions                  |
+| Staff         | Limited access according to assigned permissions |
 
 The permission system supports:
 
@@ -305,12 +305,12 @@ megamax-next/
 
 The planned production deployment architecture is:
 
-| Component | Platform |
-|---|---|
-| Source Code | GitHub |
-| Frontend | Vercel |
-| Backend API | Vercel Next.js Functions |
-| Database | Cloud-hosted MySQL-compatible database |
+| Component   | Platform                               |
+| ----------- | -------------------------------------- |
+| Source Code | GitHub                                 |
+| Frontend    | Vercel                                 |
+| Backend API | Vercel Next.js Functions               |
+| Database    | Cloud-hosted MySQL-compatible database |
 
 The cloud database must be configured before production deployment. Database credentials should be added through the hosting platform's environment variable settings.
 
