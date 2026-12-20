@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -328,11 +328,54 @@ export default function UsersPage() {
     }
   }
 
+  async function deleteUser(user) {
+    if (!isOwner) {
+      setError("Only the Owner can delete user accounts.");
+      return;
+    }
+
+    if (isProtectedUser(user)) {
+      setError("The protected Owner account cannot be deleted.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `PERMANENTLY DELETE ${user.fullName} (${user.email})? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/admin/users/${user.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to delete this account.");
+      }
+
+      await loadUsers();
+    } catch (err) {
+      setError(err.message || "Unable to delete user account.");
+    }
+  }
   const statusClass = (value) =>
     `user-status status-${value}`;
 
   return (
-    <main className="users-page">
+    <div className="dashboard-shell">
+      <DashboardSidebar user={currentUser} />
+      <main className="dashboard-main users-page">
       <header className="users-header">
         <div>
           <span className="users-eyebrow">
@@ -455,7 +498,7 @@ export default function UsersPage() {
                         </div>
                       </td>
 
-                      <td>{user.username || "—"}</td>
+                      <td>{user.username || "â€”"}</td>
 
                       <td>
                         <span className="user-role">
@@ -498,6 +541,13 @@ export default function UsersPage() {
                                   ? "Deactivate"
                                   : "Reactivate"}
                               </button>
+                              <button
+                                type="button"
+                                className="user-action-button user-delete-button"
+                                onClick={() => deleteUser(user)}
+                              >
+                                Delete
+                              </button>
                             </>
                           )}
 
@@ -508,7 +558,7 @@ export default function UsersPage() {
                           )}
 
                           {!isOwner && !protectedUser && (
-                            <span>—</span>
+                            <span>â€”</span>
                           )}
                         </div>
                       </td>
@@ -561,7 +611,7 @@ export default function UsersPage() {
                 onClick={() => setShowForm(false)}
                 aria-label="Close"
               >
-                ×
+                Ã—
               </button>
             </div>
 
@@ -685,7 +735,7 @@ export default function UsersPage() {
                 onClick={() => setShowEditForm(false)}
                 aria-label="Close"
               >
-                ×
+                Ã—
               </button>
             </div>
 
@@ -780,6 +830,11 @@ export default function UsersPage() {
           </section>
         </div>
       )}
-    </main>
+        </main>
+    </div>
   );
 }
+
+
+
+

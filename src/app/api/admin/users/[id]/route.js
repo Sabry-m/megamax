@@ -535,3 +535,184 @@ export async function PATCH(request, { params }) {
     );
   }
 }
+
+// =====================================================
+// DELETE - PERMANENTLY DELETE USER ACCOUNT
+// OWNER ONLY
+// =====================================================
+
+export async function DELETE(request, { params }) {
+  await connection();
+
+  let dbConnection;
+
+  try {
+    const access = await requirePermission("users", "delete");
+
+    if (!access.authorized) {
+      return Response.json(
+        {
+          success: false,
+          message: access.status === 401
+            ? "Authentication required."
+            : "You do not have permission to delete users.",
+        },
+        { status: access.status }
+      );
+    }
+
+    if (access.user.role_code !== "OWNER") {
+      return Response.json(
+        {
+          success: false,
+          message: "Only the Owner can permanently delete user accounts.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await params;
+
+    if (!validUserId(id)) {
+      return Response.json(
+        { success: false, message: "Invalid user ID." },
+        { status: 400 }
+      );
+    }
+
+    if (String(access.user.id) === String(id)) {
+      return Response.json(
+        {
+          success: false,
+          message: "You cannot delete your own account.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const db = getDb();
+    dbConnection = await db.getConnection();
+
+    await dbConnection.beginTransaction();
+
+    const [targetRows] = await dbConnection.execute(
+      `SELECT
+         u.id,
+         u.full_name,
+         u.email,
+         u.username,
+         u.is_protected,
+         r.code AS role_code,
+         r.name AS role_name
+       FROM users u
+       INNER JOIN roles r ON r.id = u.role_id
+       WHERE u.id = ?
+       FOR UPDATE`,
+      [id]
+    );
+
+    const target = targetRows[0];
+
+    if (!target) {
+      await dbConnection.rollback();
+
+      return Response.json(
+        { success: false, message: "User not found." },
+        { status: 404 }
+      );
+    }
+
+    if (!canManageTarget(access.user, target)) {
+      await dbConnection.rollback();
+
+      return Response.json(
+        {
+          success: false,
+          message: "The protected Owner account cannot be deleted.",
+        },
+        { status: 403 }
+      );
+    }
+
+    await dbConnection.execute(
+      `INSERT INTO audit_logs
+       (
+         actor_user_id,
+         target_user_id,
+         action,
+         entity_type,
+         entity_id,
+         description,
+         details
+       )
+       VALUES (?, ?, 'USER_DELETED', 'user', ?,
+               'User account was permanently deleted.', ?)`,
+      [
+        access.user.id,
+        id,
+        id,
+        JSON.stringify({
+          deletedUserId: String(target.id),
+          fullName: target.full_name,
+          email: target.email,
+          username: target.username,
+          roleCode: target.role_code,
+          roleName: target.role_name,
+        }),
+      ]
+    );
+
+    const [deleteResult] = await dbConnection.execute(
+      "DELETE FROM users WHERE id = ?",
+      [id]
+    );
+
+    if (deleteResult.affectedRows !== 1) {
+      throw new Error("USER_DELETE_FAILED");
+    }
+
+    await dbConnection.commit();
+
+    return Response.json(
+      {
+        success: true,
+        message: "User account permanently deleted.",
+        deletedUser: {
+          id: String(target.id),
+          fullName: target.full_name,
+          email: target.email,
+        },
+      },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
+
+  } catch (error) {
+    if (dbConnection) {
+      await dbConnection.rollback();
+    }
+
+    console.error(
+      "User deletion failed:",
+      error.message || error.code || "UNKNOWN"
+    );
+
+    return Response.json(
+      {
+        success: false,
+        message: "Unable to delete user account.",
+      },
+      {
+        status: 500,
+        headers: { "Cache-Control": "no-store" },
+      }
+    );
+
+  } finally {
+    if (dbConnection) {
+      dbConnection.release();
+    }
+  }
+}
